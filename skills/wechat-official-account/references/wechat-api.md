@@ -77,6 +77,6 @@ Successful response returns `media_id`.
 ## Security
 
 - Treat `AppSecret` and access tokens as secrets.
-- Never store credentials in article files, skill files, screenshots, or git history.
-- Prefer environment variables or the user's secret manager.
+- Never store credentials in article files, skill files, screenshots, example files, or git history.
+- Prefer command-line secret injection, environment variables, a local untracked `wechat.config.json`, or the user's secret manager.
 - Do not print access tokens in command output.

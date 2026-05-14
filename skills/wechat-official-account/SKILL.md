@@ -12,7 +12,7 @@ This skill is draft-only. It must create or update local article files and uploa
 1. Collect the article source: Markdown, HTML, or pasted text. If it is a file, keep outputs next to the source unless the user specifies another location.
 2. Collect draft metadata: `title` is required; `author`, `digest`, and `content_source_url` are optional.
 3. Collect cover information before a live upload: either a valid permanent `thumb_media_id` or a local cover image path that can be uploaded as permanent material.
-4. Confirm credentials are available without exposing them in committed files: prefer `WECHAT_ACCESS_TOKEN`; otherwise use `WECHAT_APPID` and `WECHAT_APPSECRET` to request a stable access token.
+4. Confirm credentials are available without exposing them in committed files: prefer explicit CLI flags, then `WECHAT_ACCESS_TOKEN` or `WECHAT_APPID` plus `WECHAT_APPSECRET`, then a local `wechat.config.json` file.
 5. Format the article with `scripts/format_wechat_article.py`.
 6. Upload to the draft box with `scripts/upload_wechat_draft.py`.
 
@@ -105,6 +105,34 @@ Credentials can be supplied with flags or environment variables:
 - `WECHAT_ACCESS_TOKEN`: existing access token.
 - `WECHAT_APPID` and `WECHAT_APPSECRET`: used to call the stable token endpoint.
 - `WECHAT_FORCE_REFRESH=true`: force-refresh the stable token only when necessary.
+
+Credentials can also be supplied through a project-level JSON config file. Use `--config path/to/wechat.config.json`, set `WECHAT_CONFIG_FILE`, or place `wechat.config.json` in the current working directory or next to the HTML file. The upload script reads credentials and reusable draft defaults from this file after checking explicit command-line flags and environment variables.
+
+Expected shape:
+
+```json
+{
+  "wechat": {
+    "appid": "your-appid",
+    "appsecret": "your-appsecret",
+    "access_token": "",
+    "force_refresh": false
+  },
+  "draft": {
+    "author": "",
+    "digest": "",
+    "source_url": "",
+    "thumb_media_id": "",
+    "cover_image": "",
+    "cover_type": "image",
+    "open_comment": false,
+    "fans_only_comment": false,
+    "upload_remote_images": false
+  }
+}
+```
+
+Do not commit the real `wechat.config.json`. Commit only an example file with empty placeholders.
 
 The upload script:
 

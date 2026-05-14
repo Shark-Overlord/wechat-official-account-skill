@@ -1,0 +1,10 @@
+wechat.config.json
+.wechat.config.json
+*.local.json
+__pycache__/
+*.pyc
+draft-response*.json
+draft-payload*.json
+wechat-upload-response*.json
+wechat-upload-payload*.json
+*.log

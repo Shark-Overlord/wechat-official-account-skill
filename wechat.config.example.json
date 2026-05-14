@@ -1,0 +1,19 @@
+{
+  "wechat": {
+    "appid": "",
+    "appsecret": "",
+    "access_token": "",
+    "force_refresh": false
+  },
+  "draft": {
+    "author": "",
+    "digest": "",
+    "source_url": "",
+    "thumb_media_id": "",
+    "cover_image": "",
+    "cover_type": "image",
+    "open_comment": false,
+    "fans_only_comment": false,
+    "upload_remote_images": false
+  }
+}

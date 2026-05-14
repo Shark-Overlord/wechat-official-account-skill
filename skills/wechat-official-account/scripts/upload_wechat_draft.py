@@ -18,6 +18,7 @@ from pathlib import Path
 
 
 API_BASE = "https://api.weixin.qq.com"
+CONFIG_FILENAMES = ("wechat.config.json", ".wechat.config.json")
 
 
 class WeChatError(RuntimeError):
@@ -29,6 +30,108 @@ def bool_env(name: str, default: bool = False) -> bool:
     if value is None:
         return default
     return value.strip().lower() in {"1", "true", "yes", "on"}
+
+
+def bool_value(value: object, default: bool = False) -> bool:
+    if value is None:
+        return default
+    if isinstance(value, bool):
+        return value
+    if isinstance(value, (int, float)):
+        return bool(value)
+    return str(value).strip().lower() in {"1", "true", "yes", "on"}
+
+
+def read_config(path: Path) -> dict:
+    try:
+        raw = json.loads(path.read_text(encoding="utf-8-sig"))
+    except json.JSONDecodeError as exc:
+        raise WeChatError(f"Invalid JSON config file: {path}") from exc
+    if not isinstance(raw, dict):
+        raise WeChatError(f"Config file must be a JSON object: {path}")
+    return raw
+
+
+def find_config_path(explicit_path: str | None, html_path: Path) -> Path | None:
+    if explicit_path:
+        path = Path(explicit_path).expanduser()
+        if not path.exists():
+            raise WeChatError(f"Config file not found: {path}")
+        return path
+
+    env_path = os.environ.get("WECHAT_CONFIG_FILE")
+    if env_path:
+        path = Path(env_path).expanduser()
+        if not path.exists():
+            raise WeChatError(f"Config file from WECHAT_CONFIG_FILE not found: {path}")
+        return path
+
+    candidates: list[Path] = []
+    for base_dir in (Path.cwd(), html_path.parent):
+        for filename in CONFIG_FILENAMES:
+            candidates.append(base_dir / filename)
+
+    seen: set[Path] = set()
+    for candidate in candidates:
+        resolved = candidate.resolve()
+        if resolved in seen:
+            continue
+        seen.add(resolved)
+        if resolved.exists():
+            return resolved
+    return None
+
+
+def get_config_value(config: dict, section: str, key: str) -> object | None:
+    section_value = config.get(section)
+    if isinstance(section_value, dict) and key in section_value:
+        return section_value[key]
+    return config.get(key)
+
+
+def apply_config_defaults(args: argparse.Namespace, config: dict) -> None:
+    env_fields = {
+        "access_token": "WECHAT_ACCESS_TOKEN",
+        "appid": "WECHAT_APPID",
+        "appsecret": "WECHAT_APPSECRET",
+        "force_refresh": "WECHAT_FORCE_REFRESH",
+    }
+    string_fields = {
+        "access_token": ("wechat", "access_token"),
+        "appid": ("wechat", "appid"),
+        "appsecret": ("wechat", "appsecret"),
+        "author": ("draft", "author"),
+        "digest": ("draft", "digest"),
+        "source_url": ("draft", "source_url"),
+        "thumb_media_id": ("draft", "thumb_media_id"),
+        "cover_image": ("draft", "cover_image"),
+        "cover_type": ("draft", "cover_type"),
+    }
+    for attr, (section, key) in string_fields.items():
+        if getattr(args, attr, None):
+            continue
+        env_name = env_fields.get(attr)
+        if env_name and os.environ.get(env_name):
+            continue
+        value = get_config_value(config, section, key)
+        if value not in (None, ""):
+            setattr(args, attr, str(value))
+
+    bool_fields = {
+        "force_refresh": ("wechat", "force_refresh"),
+        "open_comment": ("draft", "open_comment"),
+        "fans_only_comment": ("draft", "fans_only_comment"),
+        "upload_remote_images": ("draft", "upload_remote_images"),
+    }
+    for attr, (section, key) in bool_fields.items():
+        if getattr(args, attr, False):
+            continue
+        env_name = env_fields.get(attr)
+        if env_name and env_name in os.environ:
+            continue
+        value = get_config_value(config, section, key)
+        if value is not None:
+            setattr(args, attr, bool_value(value))
 
 
 def post_json(url: str, payload: dict) -> dict:
@@ -64,7 +167,7 @@ def get_access_token(args: argparse.Namespace) -> str:
     appid = args.appid or os.environ.get("WECHAT_APPID")
     secret = args.appsecret or os.environ.get("WECHAT_APPSECRET")
     if not appid or not secret:
-        raise WeChatError("Missing credentials. Set WECHAT_ACCESS_TOKEN, or set WECHAT_APPID and WECHAT_APPSECRET.")
+        raise WeChatError("Missing credentials. Set WECHAT_ACCESS_TOKEN, set WECHAT_APPID and WECHAT_APPSECRET, or create wechat.config.json.")
 
     response = post_json(
         f"{API_BASE}/cgi-bin/stable_token",
@@ -270,9 +373,10 @@ def main() -> int:
     parser.add_argument("--open-comment", action="store_true", help="Enable comments.")
     parser.add_argument("--fans-only-comment", action="store_true", help="Only fans can comment.")
     parser.add_argument("--upload-remote-images", action="store_true", help="Download and upload remote body images before draft creation.")
-    parser.add_argument("--access-token", help="Access token. Prefer env var WECHAT_ACCESS_TOKEN.")
-    parser.add_argument("--appid", help="WeChat AppID. Prefer env var WECHAT_APPID.")
-    parser.add_argument("--appsecret", help="WeChat AppSecret. Prefer env var WECHAT_APPSECRET.")
+    parser.add_argument("--config", help="Path to wechat.config.json. Defaults to current directory or HTML file directory.")
+    parser.add_argument("--access-token", help="Access token. Prefer env var WECHAT_ACCESS_TOKEN or config file.")
+    parser.add_argument("--appid", help="WeChat AppID. Prefer env var WECHAT_APPID or config file.")
+    parser.add_argument("--appsecret", help="WeChat AppSecret. Prefer env var WECHAT_APPSECRET or config file.")
     parser.add_argument("--force-refresh", action="store_true", default=bool_env("WECHAT_FORCE_REFRESH"), help="Force refresh stable token. Use sparingly.")
     parser.add_argument("--output", help="Write response JSON to this path.")
     parser.add_argument("--payload-output", help="Write request payload JSON to this path.")
@@ -280,6 +384,10 @@ def main() -> int:
     args = parser.parse_args()
 
     html_path = Path(args.html)
+    config_path = find_config_path(args.config, html_path)
+    if config_path:
+        apply_config_defaults(args, read_config(config_path))
+
     content = extract_body(html_path.read_text(encoding="utf-8-sig"))
 
     access_token = None if args.dry_run else get_access_token(args)

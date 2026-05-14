@@ -1,10 +1,10 @@
-# WeChat Official Account Draft Skill
+# 微信公众号草稿排版 Skill
 
-This repository contains a Codex skill for WeChat Official Account article formatting and draft-box upload.
+这个仓库提供一个用于微信公众号图文排版和草稿箱上传的 Codex Skill，也可以不依赖 Codex，直接在普通工程里调用 Python 脚本使用。
 
-The skill is intentionally **draft-only**. It can create local article HTML, upload article images, upload cover images, and create WeChat drafts. It does **not** publish, mass-send, schedule-send, or submit articles for final release.
+它只负责本地排版、图片上传、封面素材上传和创建微信公众号草稿。它没有发布、群发、定时发布、提交发布或最终发布功能。
 
-## Contents
+## 目录结构
 
 ```text
 skills/wechat-official-account/
@@ -20,34 +20,99 @@ skills/wechat-official-account/
     catalog.md
     index.json
   references/wechat-api.md
+wechat.config.example.json
 ```
 
-## Install
+## 安装到 Codex
 
-Copy the skill folder into your Codex skills directory:
+把 skill 文件夹复制到 Codex 的 skills 目录：
 
 ```powershell
 Copy-Item -Recurse .\skills\wechat-official-account "$env:USERPROFILE\.codex\skills\wechat-official-account"
 ```
 
-Restart Codex after installing or updating the skill.
+然后重启 Codex。之后你可以直接说“帮我把这篇文章排版并上传到微信公众号草稿箱”，Codex 会按这个 skill 的规则执行。
 
-## Credentials
+## 不使用 Codex 时安装到自己的工程
 
-Use environment variables. Do not commit credentials.
+方式一：把整个仓库放到你的项目工具目录里，例如：
 
-```powershell
-$env:WECHAT_APPID="your-appid"
-$env:WECHAT_APPSECRET="your-appsecret"
+```text
+my-project/
+  articles/
+    article.md
+    cover.png
+  tools/
+    wechat-official-account-skill/
+      skills/wechat-official-account/
+      wechat.config.example.json
+  wechat.config.json
 ```
 
-Or provide a temporary access token:
+方式二：只复制 skill 目录到你的项目：
 
-```powershell
-$env:WECHAT_ACCESS_TOKEN="your-access-token"
+```text
+my-project/
+  skills/wechat-official-account/
+  wechat.config.json
+  article.md
+  cover.png
 ```
 
-## Format an Article
+脚本只依赖 Python 标准库。建议使用 Python 3.10 或更高版本。
+
+## 配置 AppID 和 AppSecret
+
+复制示例配置文件：
+
+```powershell
+Copy-Item .\wechat.config.example.json .\wechat.config.json
+```
+
+在 `wechat.config.json` 里填写你的公众号配置：
+
+```json
+{
+  "wechat": {
+    "appid": "你的公众号 AppID",
+    "appsecret": "你的公众号 AppSecret",
+    "access_token": "",
+    "force_refresh": false
+  },
+  "draft": {
+    "author": "作者名",
+    "digest": "",
+    "source_url": "",
+    "thumb_media_id": "",
+    "cover_image": "cover.png",
+    "cover_type": "image",
+    "open_comment": false,
+    "fans_only_comment": false,
+    "upload_remote_images": false
+  }
+}
+```
+
+`wechat.config.json` 是本地私密文件，不要提交到 Git。仓库里的 `.gitignore` 已经默认忽略它。
+
+配置读取优先级：
+
+1. 命令行参数，例如 `--appid`、`--appsecret`、`--config`
+2. 环境变量，例如 `WECHAT_APPID`、`WECHAT_APPSECRET`、`WECHAT_ACCESS_TOKEN`
+3. 配置文件 `wechat.config.json`
+
+配置文件查找顺序：
+
+1. `--config path\to\wechat.config.json`
+2. 环境变量 `WECHAT_CONFIG_FILE`
+3. 当前命令运行目录下的 `wechat.config.json`
+4. HTML 文件所在目录下的 `wechat.config.json`
+
+如果你已经有临时 `access_token`，也可以只填写 `wechat.access_token`，不填写 `appid/appsecret`。
+
+## 基础使用流程
+
+先把 Markdown 或 HTML 转成微信公众号兼容 HTML：
 
 ```powershell
 python .\skills\wechat-official-account\scripts\format_wechat_article.py `
@@ -56,44 +121,82 @@ python .\skills\wechat-official-account\scripts\format_wechat_article.py `
   --title "文章标题"
 ```
 
-The formatter outputs WeChat-compatible inline HTML and uses paragraph-based list markers to avoid blank bullets or blank numbers in the WeChat editor.
-
-## Upload a Draft
-
-With an existing permanent cover media ID:
+如果 skill 放在 `tools/wechat-official-account-skill/` 下，则路径改成：
 
 ```powershell
-python .\skills\wechat-official-account\scripts\upload_wechat_draft.py `
-  --html article.wechat.html `
-  --title "文章标题" `
-  --thumb-media-id "MEDIA_ID" `
-  --output draft-response.json
+python .\tools\wechat-official-account-skill\skills\wechat-official-account\scripts\format_wechat_article.py `
+  --input .\articles\article.md `
+  --output .\articles\article.wechat.html `
+  --title "文章标题"
 ```
 
-Or upload a local cover image first:
+格式化脚本会生成适合微信公众号编辑器的内联 HTML，并使用段落式列表标记，避免上传后出现空白圆点或空白序号。
+
+## 上传到微信公众号草稿箱
+
+建议先 dry-run 检查请求结构，不真正调用草稿接口：
 
 ```powershell
 python .\skills\wechat-official-account\scripts\upload_wechat_draft.py `
   --html article.wechat.html `
   --title "文章标题" `
-  --cover-image cover.png `
-  --output draft-response.json
-```
-
-Run `--dry-run` before live upload when checking payload shape:
-
-```powershell
-python .\skills\wechat-official-account\scripts\upload_wechat_draft.py `
-  --html article.wechat.html `
-  --title "文章标题" `
-  --thumb-media-id "MEDIA_ID" `
+  --config .\wechat.config.json `
   --dry-run `
   --payload-output draft-payload.json
 ```
 
-## Template Library
+确认无误后创建草稿：
 
-The skill can capture a reusable layout template from a WeChat article reference without saving the original article text.
+```powershell
+python .\skills\wechat-official-account\scripts\upload_wechat_draft.py `
+  --html article.wechat.html `
+  --title "文章标题" `
+  --config .\wechat.config.json `
+  --output draft-response.json
+```
+
+如果配置文件里已经写了 `draft.cover_image`，脚本会先把封面图上传为永久素材，再把得到的 `media_id` 作为草稿封面。你也可以直接传已有永久素材 ID：
+
+```powershell
+python .\skills\wechat-official-account\scripts\upload_wechat_draft.py `
+  --html article.wechat.html `
+  --title "文章标题" `
+  --thumb-media-id "已有的永久素材 media_id" `
+  --config .\wechat.config.json
+```
+
+## 模板库
+
+查看默认模板：
+
+```powershell
+python .\skills\wechat-official-account\scripts\select_wechat_template.py --default
+```
+
+按文章内容选择模板：
+
+```powershell
+python .\skills\wechat-official-account\scripts\select_wechat_template.py `
+  --title "用 AI 提高工作效率的五步法" `
+  --summary "流程拆解、提示词模板和发布前检查清单" `
+  --content-type "教程" `
+  --tags "AI,清单"
+```
+
+套用模板：
+
+```powershell
+python .\skills\wechat-official-account\scripts\apply_wechat_template.py `
+  --html article.wechat.html `
+  --template "模板名称或模板ID" `
+  --output article.templated.html
+```
+
+之后把 `article.templated.html` 上传到草稿箱。
+
+## 从参考公众号文章保存模板
+
+当你看到喜欢的公众号排版时，可以用链接或保存下来的 HTML 抽取排版结构：
 
 ```powershell
 python .\skills\wechat-official-account\scripts\capture_wechat_template.py `
@@ -104,52 +207,24 @@ python .\skills\wechat-official-account\scripts\capture_wechat_template.py `
   --content-types "教程,观点评论"
 ```
 
-Templates are stored in:
+模板会保存到：
 
 ```text
 skills/wechat-official-account/assets/templates/
 ```
 
-Important files:
+重要文件：
 
-- `catalog.md`: human-readable template catalog.
-- `index.json`: machine-readable template index.
-- `<template-id>/template.json`: style and metadata.
-- `<template-id>/preview.html`: local preview.
+- `catalog.md`：给人看的模板目录，包含标签、适用内容、风格说明。
+- `index.json`：给脚本读取的模板索引。
+- `<template-id>/template.json`：模板样式和元数据。
+- `<template-id>/preview.html`：本地预览页面。
 
-## Select a Template
+模板捕获只保存样式、结构、颜色、标签和占位片段，不应保存原文全文、付费内容、私密内容、图片或品牌资产，除非你拥有这些内容的使用权。
 
-Default template:
+## 安全说明
 
-```powershell
-python .\skills\wechat-official-account\scripts\select_wechat_template.py --default
-```
-
-Choose by article metadata:
-
-```powershell
-python .\skills\wechat-official-account\scripts\select_wechat_template.py `
-  --title "用AI提高工作效率的五步法" `
-  --summary "流程拆解、提示词模板和发布前检查清单" `
-  --content-type "教程" `
-  --tags "AI,清单"
-```
-
-## Apply a Template
-
-```powershell
-python .\skills\wechat-official-account\scripts\apply_wechat_template.py `
-  --html article.wechat.html `
-  --template "模板名称或模板ID" `
-  --output article.templated.html
-```
-
-Then upload `article.templated.html` as a draft.
-
-## Safety Notes
-
-- Never commit `AppSecret`, access tokens, cookies, or uploaded payloads containing secrets.
-- The skill only creates drafts. It does not publish or mass-send.
-- Reference template capture stores style declarations, tag statistics, palette, and placeholder snippets only. It should not store the original article text, paid content, private content, images, or brand assets unless you own them.
-- If the WeChat API returns `40164 invalid ip not in whitelist`, add the current server IP to the Official Account IP whitelist.
-
+- 不要把真实 `wechat.config.json`、`AppSecret`、`access_token`、草稿响应文件提交到 Git。
+- 如果微信接口返回 `40164 invalid ip not in whitelist`，需要到微信公众平台把当前机器公网 IP 加入接口 IP 白名单。
+- 如果返回 `40007 invalid media_id`，通常是封面 `thumb_media_id` 不存在、不是永久素材、来自其他公众号或已失效。
+- 这个项目只创建草稿，不会发布文章。发布仍需你在微信公众平台后台人工确认。
