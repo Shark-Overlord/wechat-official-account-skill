@@ -1,6 +1,6 @@
 ---
 name: wechat-official-account
-description: Format articles for WeChat Official Account / 微信公众号图文消息, capture reusable layout templates from reference WeChat article links or saved HTML, and upload formatted articles only to the WeChat public platform draft box through official draft APIs. This skill has no publishing, freepublish, mass-send, scheduled-send, or final release capability. Use when Codex needs to turn Markdown or HTML article text into WeChat-compatible inline HTML, prepare article metadata, upload body images, upload or reuse a cover media_id, create a draft with /cgi-bin/draft/add, save a reference article's layout style as a tagged local template, select a template from the local template catalog, or apply a saved template. Trigger for requests mentioning 微信公众号, 微信公众平台, 公众号排版, 图文 HTML, 上传草稿箱, draft/add, thumb_media_id, 模板库, 保存模板, 参考链接, 复刻排版, or WeChat Official Account draft workflows.
+description: Format articles for WeChat Official Account / 微信公众号图文消息, generate or attach article visuals through the imagegen skill, capture reusable layout templates from reference WeChat article links or saved HTML, and upload formatted articles only to the WeChat public platform draft box through official draft APIs. This skill has no publishing, freepublish, mass-send, scheduled-send, or final release capability. Use when Codex needs to turn Markdown or HTML article text into WeChat-compatible inline HTML, prepare article metadata, create AI-generated cover/body images with imagegen, upload body images, upload or reuse a cover media_id, create a draft with /cgi-bin/draft/add, save a reference article's layout style as a tagged local template, select a template from the local template catalog, or apply a saved template. Trigger for requests mentioning 微信公众号, 微信公众平台, 公众号排版, 图文 HTML, 上传草稿箱, draft/add, thumb_media_id, 配图, 封面图, 模板库, 保存模板, 参考链接, 复刻排版, or WeChat Official Account draft workflows.
 ---
 
 # WeChat Official Account
@@ -52,6 +52,27 @@ Before a live draft upload, check whether a formal WeChat article has these elem
 - Trust signals: concrete examples, source notes, data provenance, and explicit disclaimers when discussing high-stakes topics.
 - Ending: summary, next action, follow/留言/阅读原文 prompt, or a reusable checklist for the reader.
 - Final QA: preview in the WeChat draft editor, verify mobile spacing, confirm no blank bullets/numbers, and ensure no secrets or private data remain.
+
+## Visual Assets
+
+When the article needs a new cover image or body illustration and the user wants Codex to create the visual, use the `imagegen` skill and the built-in image generation tool by default. Do not create WeChat article visuals with local drawing scripts such as PowerShell `System.Drawing`, ad hoc PIL scripts, SVG screenshots, canvas screenshots, or other code-drawn bitmap substitutes unless the user explicitly asks for deterministic/code-native diagrams or approves a fallback because `imagegen` is unavailable.
+
+Use `imagegen` for:
+
+- article cover images;
+- editorial illustrations;
+- conceptual workflow visuals;
+- product or tool mockup visuals;
+- clean body illustrations that support the article.
+
+For WeChat article visuals:
+
+- Keep explanatory text in the article HTML instead of embedding lots of text inside images.
+- Avoid tiny labels, dense diagrams, watermarks, logos, and unreadable UI text in generated images.
+- Prompt for clean composition, strong subject clarity, and mobile-friendly readability.
+- Prefer wide cover-friendly compositions for cover images and simpler supporting illustrations for body images.
+- After generation, copy the selected generated asset from the default generated image location into the article workspace before referencing it in Markdown or HTML. Leave the original generated file in place unless the user explicitly asks to delete it.
+- Reference copied local image paths in the article source; `scripts/upload_wechat_draft.py` will upload local `<img>` images through WeChat `media/uploadimg` during draft creation.
 
 ## Template Library
 
