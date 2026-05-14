@@ -1,0 +1,29 @@
+[
+    {
+        "id":  "00711e505806",
+        "name":  "绿色流程清单风",
+        "description":  "适合 AI 工作流、方法论、清单型公众号文章",
+        "tags":  [
+                     "AI",
+                     "工作流",
+                     "方法论",
+                     "清单",
+                     "图文搭配",
+                     "清爽"
+                 ],
+        "content_types":  [
+                              "教程",
+                              "方法论",
+                              "工具指南",
+                              "项目复盘"
+                          ],
+        "tone":  "清爽、专业、效率感、偏微信绿色",
+        "best_for":  "适合 AI 工具、效率方法、流程拆解、步骤清单、轻量教程类公众号文章。",
+        "avoid_for":  "不适合强情绪故事、生活方式大片、电商活动页、重品牌视觉稿。",
+        "is_default":  true,
+        "source_url":  "I:\\小工具\\wechat-formal-article.html",
+        "captured_at":  "2026-05-14T03:31:09.070437+00:00",
+        "template_path":  "C:\\Users\\xue\\.codex\\skills\\wechat-official-account\\assets\\templates\\00711e505806\\template.json",
+        "preview_path":  "C:\\Users\\xue\\.codex\\skills\\wechat-official-account\\assets\\templates\\00711e505806\\preview.html"
+    }
+]

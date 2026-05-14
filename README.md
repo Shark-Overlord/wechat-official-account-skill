@@ -152,3 +152,4 @@ Then upload `article.templated.html` as a draft.
 - The skill only creates drafts. It does not publish or mass-send.
 - Reference template capture stores style declarations, tag statistics, palette, and placeholder snippets only. It should not store the original article text, paid content, private content, images, or brand assets unless you own them.
 - If the WeChat API returns `40164 invalid ip not in whitelist`, add the current server IP to the Official Account IP whitelist.
+
