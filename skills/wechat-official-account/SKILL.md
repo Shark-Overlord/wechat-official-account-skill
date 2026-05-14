@@ -18,6 +18,10 @@ This skill is draft-only. It must create or update local article files and uploa
 
 If the user asks to publish, mass-send, schedule, or release the draft, stop and explain that this skill intentionally does not support that operation.
 
+## Runtime Requirements
+
+Run bundled scripts with Python 3.10 or newer. The scripts use only the Python standard library and do not require third-party pip packages. If `python` is unavailable, try `python3` on macOS/Linux or `py -3` on Windows.
+
 ## Formatting
 
 Use:

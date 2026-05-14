@@ -21,6 +21,7 @@ skills/wechat-official-account/
     index.json
   references/wechat-api.md
 wechat.config.example.json
+requirements.txt
 ```
 
 ## 安装到 Codex
@@ -32,6 +33,59 @@ Copy-Item -Recurse .\skills\wechat-official-account "$env:USERPROFILE\.codex\ski
 ```
 
 然后重启 Codex。之后你可以直接说“帮我把这篇文章排版并上传到微信公众号草稿箱”，Codex 会按这个 skill 的规则执行。
+
+## Python 环境要求
+
+这个 skill 的核心功能是通过 `scripts/` 里的 Python 脚本完成的。无论是在 Codex 里调用，还是不使用 Codex 直接在自己的工程里运行，都需要电脑上有可用的 Python 环境。
+
+最低要求：
+
+- Python 3.10 或更高版本。
+- 不需要安装第三方 pip 包。
+- 脚本只使用 Python 标准库，例如 `argparse`、`json`、`urllib`、`html.parser`、`pathlib`。
+
+检查本机是否已有 Python：
+
+```powershell
+python --version
+```
+
+Windows 也可以检查 Python Launcher：
+
+```powershell
+py -3 --version
+```
+
+如果提示找不到 `python` 或 `py`，需要先安装 Python。
+
+Windows 安装方式：
+
+```powershell
+winget install Python.Python.3.12
+```
+
+也可以从 Python 官网下载安装包。安装时勾选 `Add python.exe to PATH`，否则命令行可能找不到 `python`。
+
+macOS 安装方式：
+
+```bash
+brew install python
+```
+
+Linux Ubuntu/Debian 安装方式：
+
+```bash
+sudo apt update
+sudo apt install python3 python3-venv
+```
+
+安装后重新打开终端，再运行：
+
+```powershell
+python --version
+```
+
+如果你的系统里命令是 `python3`，后面的示例命令可以把 `python` 替换成 `python3`。Windows 用户也可以把 `python` 替换成 `py -3`。
 
 ## 不使用 Codex 时安装到自己的工程
 
@@ -59,7 +113,11 @@ my-project/
   cover.png
 ```
 
-脚本只依赖 Python 标准库。建议使用 Python 3.10 或更高版本。
+脚本只依赖 Python 标准库，所以不需要 `npm install`，也不需要 `pip install`。如果你希望保留标准工程习惯，可以运行下面的命令；当前 `requirements.txt` 不包含第三方包：
+
+```powershell
+python -m pip install -r requirements.txt
+```
 
 ## 配置 AppID 和 AppSecret
 
