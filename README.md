@@ -4,6 +4,17 @@
 
 它只负责本地排版、图片上传、封面素材上传和创建微信公众号草稿。它没有发布、群发、定时发布、提交发布或最终发布功能。
 
+## 核心功能
+
+这个 skill 主要包含四类能力：
+
+- 文章排版：把 Markdown 或 HTML 转成微信公众号兼容的内联 HTML。
+- 草稿上传：把排版后的文章、正文图片和封面图上传到微信公众号草稿箱。
+- 模板套用：从本地模板库中选择默认模板，或根据文章标题、摘要、内容类型和标签自动选择模板。
+- 模板沉淀：当你看到一篇排版不错的公众号文章时，可以把它的链接或保存下来的 HTML 交给脚本，提取其中的样式、结构、颜色和版式特征，保存成自己的本地模板。之后每次写新文章，都可以复用这些模板，逐步建立自己的微信公众号排版库。
+
+模板沉淀不是复制别人的文章内容。脚本保存的是可复用的排版结构和样式信息，例如标题层级、卡片样式、引用块样式、配色、段落间距、分割线风格和适用标签；不应保存原文全文、付费内容、私密内容、图片或品牌资产，除非你拥有相应使用权。
+
 ## 目录结构
 
 ```text
@@ -254,11 +265,33 @@ python .\skills\wechat-official-account\scripts\apply_wechat_template.py `
 
 ## 从参考公众号文章保存模板
 
-当你看到喜欢的公众号排版时，可以用链接或保存下来的 HTML 抽取排版结构：
+这是这个 skill 的另一部分重要功能：你可以把平时看到的优秀公众号排版沉淀为自己的模板库。后续写新文章时，既可以手动指定某个模板，也可以让脚本根据文章内容自动挑选更合适的模板。
+
+典型流程：
+
+1. 看到一篇排版适合借鉴的公众号文章。
+2. 把公众号文章链接传给 `capture_wechat_template.py`，或把网页保存成 HTML 后传给脚本。
+3. 给模板填写名称、标签、适用内容类型和说明。
+4. 脚本把模板保存到本地模板库，并更新 `catalog.md` 和 `index.json`。
+5. 下次排版文章时，使用 `select_wechat_template.py` 选择模板，再用 `apply_wechat_template.py` 套用模板。
+
+用公众号文章链接保存模板：
 
 ```powershell
 python .\skills\wechat-official-account\scripts\capture_wechat_template.py `
   --input "https://mp.weixin.qq.com/s/..." `
+  --name "模板名称" `
+  --description "适合什么文章" `
+  --tags "AI,方法论,清单" `
+  --content-types "教程,观点评论"
+```
+
+如果直接读取链接失败，或者微信页面限制了抓取，可以在浏览器打开该公众号文章，把网页保存为 HTML 文件，然后这样运行：
+
+```powershell
+python .\skills\wechat-official-account\scripts\capture_wechat_template.py `
+  --input .\reference-article.html `
+  --source-url "https://mp.weixin.qq.com/s/..." `
   --name "模板名称" `
   --description "适合什么文章" `
   --tags "AI,方法论,清单" `
@@ -277,6 +310,14 @@ skills/wechat-official-account/assets/templates/
 - `index.json`：给脚本读取的模板索引。
 - `<template-id>/template.json`：模板样式和元数据。
 - `<template-id>/preview.html`：本地预览页面。
+
+保存模板时建议认真填写标签，例如：
+
+```text
+AI,方法论,清单,产品复盘,观点评论,品牌故事,活动推广,教程,知识科普
+```
+
+后续自动选择模板时，脚本会参考文章标题、摘要、内容类型和标签，与模板目录里的标签和适用范围做匹配。
 
 模板捕获只保存样式、结构、颜色、标签和占位片段，不应保存原文全文、付费内容、私密内容、图片或品牌资产，除非你拥有这些内容的使用权。
 

@@ -1,6 +1,6 @@
 ---
 name: wechat-official-account
-description: Format articles for WeChat Official Account / 微信公众号图文消息 and upload them only to the WeChat public platform draft box through official draft APIs. This skill has no publishing, freepublish, mass-send, scheduled-send, or final release capability. Use when Codex needs to turn Markdown or HTML article text into WeChat-compatible inline HTML, prepare article metadata, upload body images, upload or reuse a cover media_id, and create a draft with /cgi-bin/draft/add. Trigger for requests mentioning 微信公众号, 微信公众平台, 公众号排版, 图文 HTML, 上传草稿箱, draft/add, thumb_media_id, or WeChat Official Account draft workflows.
+description: Format articles for WeChat Official Account / 微信公众号图文消息, capture reusable layout templates from reference WeChat article links or saved HTML, and upload formatted articles only to the WeChat public platform draft box through official draft APIs. This skill has no publishing, freepublish, mass-send, scheduled-send, or final release capability. Use when Codex needs to turn Markdown or HTML article text into WeChat-compatible inline HTML, prepare article metadata, upload body images, upload or reuse a cover media_id, create a draft with /cgi-bin/draft/add, save a reference article's layout style as a tagged local template, select a template from the local template catalog, or apply a saved template. Trigger for requests mentioning 微信公众号, 微信公众平台, 公众号排版, 图文 HTML, 上传草稿箱, draft/add, thumb_media_id, 模板库, 保存模板, 参考链接, 复刻排版, or WeChat Official Account draft workflows.
 ---
 
 # WeChat Official Account
